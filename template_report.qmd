@@ -1,0 +1,107 @@
+---
+title: "Template data analysis report"
+author: "<img src='images/lab_logo.png' width='50' /> <br> Dairy Cow Foot Doc Lab"
+date: "`r Sys.Date()`"
+editor: source
+format: 
+ html:
+   embed-resources: true
+   page-layout: full
+   toc: true
+   toc-location: left
+   code-fold: true
+execute:
+    echo: false
+    message: false
+    warning: false
+---
+
+# Template report for data analysis
+
+```{r}
+#| label: setup
+
+# load common packages
+# 
+
+if (!require("pacman")) install.packages("pacman")
+pacman::p_load(
+  broom,
+  tidyverse,
+  dtplyr,
+  gt,
+  arrow,
+  janitor,
+  rmarkdown,
+  lubridate,
+  quarto, 
+  arrow,
+  survival,
+  survminer,
+  ggsurvfit,
+  flextable,
+  gtsummary,
+  marginaleffects,
+  scales,
+  zoo
+  )
+
+
+# import functions from Github
+source("functions/fxn_load_os_fxns.R")
+fxn_load_os_fxns()
+
+# load 1 function from Github
+
+cr_url <- "https://raw.githubusercontent.com/ParnellPharma/ParnellFunctionsPublic/main/parnell_calculate_CR_master.R"
+source(cr_url)
+
+```
+
+```{r}
+#| label: data-loading
+
+# from google Drive
+
+source("scripts/import_gdrive.R")
+
+```
+
+
+```{r}
+#| label: process_data
+
+data <- read_csv("source_data/sample_data.CSV",
+                 locale = locale(encoding = "Latin1")) |> 
+  clean_names() |> 
+  mutate(date_birth = mdy(bdat),
+         date_event = mdy(date),
+         date_fresh = mdy(fdat),
+         date_archive = mdy(ardat),
+         id_animal = str_glue("{herdid}_{id}_{date_birth}"),
+         event = str_trim(event),
+         protocols = str_trim(protocols),
+         lact = as.numeric(lact),
+         remark = str_trim(remark)
+         ) |> 
+  filter(lact != 32)
+
+
+```
+```{r}
+#| label: tbl_summary
+#| fig_cap: "Summary table of lesions by herd and infection type"
+#| echo: true
+
+tab <- data |>
+  filter(event %in% c("LAME", "FOOTRIM")) |> 
+  fxn_code_lesions() |> 
+  group_by(herdid, noninf) |>
+  count() |> 
+  ungroup() |> 
+  gt()
+
+tab
+
+```
+
